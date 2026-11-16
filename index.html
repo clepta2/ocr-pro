@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OCR &amp; CNH Pro Studio • Leitor Forense de CNH, CIN/RG &amp; MRZ • Ponte API</title>
+  <link rel="stylesheet" href="ponte-suite.css">
+  <script>
+    (function() {
+      const savedTheme = localStorage.getItem('ponte.theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    })();
+  </script>
+  <script defer src="ponte-icons.js"></script>
+</head>
+<body>
+  <header class="ponte-header">
+    <div class="ponte-header-inner">
+      <div class="ponte-brand-block">
+        <a class="ponte-brand" href="https://ponte-marketplace.maputo2.workers.dev/#catalogo">
+          <svg class="ponte-brand-logo" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#a3e635"/><path d="M12 28V12L28 20L12 28Z" fill="#0c1715"/></svg>
+          <div class="ponte-brand-copy"><strong>ponte</strong><small>API MARKET · OZPRO</small></div>
+        </a>
+        <div class="ponte-breadcrumb">
+          <a href="https://ponte-marketplace.maputo2.workers.dev/#catalogo">Workspace</a>
+          <span>/</span>
+          <strong>OCR &amp; CNH Pro Studio</strong>
+        </div>
+      </div>
+      <div class="ponte-topbar-actions">
+        <span class="ponte-status-edge"><span class="ponte-status-dot"></span> KYC Anycast &lt;2ms</span>
+        <a href="https://ponte-marketplace.maputo2.workers.dev/#catalogo" class="ponte-btn-marketplace">Marketplace</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="ponte-container">
+    <div class="ponte-hero">
+      <div class="ponte-badges-bar">
+        <span class="ponte-badge mint">● Validador SENATRAN CNH (Duplo Módulo 11)</span>
+        <span class="ponte-badge blue">🪪 Decodificador MRZ ICAO 9303 (CIN)</span>
+        <span class="ponte-badge amber">🔍 Extração Estruturada KYC</span>
+      </div>
+      <h1>OCR Documental, CNH &amp; CIN Pro Studio</h1>
+      <p>Validação algorítmica oficial de CNH (SENATRAN), leitura de código MRZ da Nova Carteira de Identidade Nacional (CIN) e extração de dados de comprovantes de residência.</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1.1fr;gap:20px;align-items:start;">
+      <div class="ponte-card">
+        <div class="ponte-card-title"><h3>Extrator &amp; Validador CNH / CIN</h3></div>
+        <div class="ponte-form-group">
+          <label>Número de Registro da CNH (11 dígitos SENATRAN)</label>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="cnhInput" class="ponte-input" value="10852385850" style="flex:1;font-family:var(--font-mono);" />
+            <button class="ponte-btn ponte-btn-primary" onclick="testar()">Auditar CNH</button>
+          </div>
+        </div>
+        <div id="cnhStatus" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="ponte-card">
+        <div class="ponte-card-title"><h3>Payload JSON Extraído</h3></div>
+        <pre id="jsonOutput" style="background:#030712;padding:14px;border-radius:8px;color:#a5f3fc;font-family:var(--font-mono);font-size:12px;max-height:420px;overflow-y:auto;white-space:pre-wrap;"></pre>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { OcrPro } from './ocr-pro.js';
+
+    window.testar = function() {
+      const cnh = document.getElementById('cnhInput').value.trim();
+      const val = OcrPro.validarCnhSenatran(cnh);
+      const ext = OcrPro.extrairDadosDocumento({ textoOcr: cnh, tipo: 'CNH' });
+      document.getElementById('jsonOutput').textContent = JSON.stringify({ validacaoSenatran: val, extracaoOcr: ext }, null, 2);
+
+      document.getElementById('cnhStatus').innerHTML = `
+        <div style="background:var(--paper-elevated);padding:14px;border-radius:10px;border:1px solid ${val.valida ? '#10b981' : '#ef4444'};">
+          <strong style="color:${val.valida ? '#10b981' : '#ef4444'};">${val.valida ? '✓ CNH MATEMATICAMENTE VÁLIDA (SENATRAN)' : '✕ DÍGITO VERIFICADOR INVÁLIDO (Esperado: ' + val.dvEsperado + ')'}</strong>
+        </div>
+      `;
+    };
+
+    window.testar();
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "ocr-pro",
+  "version": "1.0.0",
+  "description": "API e SDK Oficial de OCR Documental, Validação SENATRAN de CNH (Duplo Módulo 11), Decodificador MRZ ICAO 9303 (CIN) e KYC na Cloudflare Edge (<2ms).",
+  "type": "module",
+  "main": "ocr-pro.js",
+  "scripts": {
+    "test": "node test.js",
+    "security:check": "node scripts/security-guard.js"
+  },
+  "keywords": ["ocr", "cnh", "cin", "rg", "kyc", "senatran", "ponte"],
+  "license": "MIT"
+}
