@@ -51,6 +51,7 @@ export function validarCnhSenatran(cnhInput) {
  * Decodifica linhas MRZ (Machine Readable Zone — Padrão ICAO 9303) da Nova Carteira de Identidade Nacional (CIN)
  */
 export function decodificarMrzCin(mrzTexto = '') {
+  const isExemplo = !mrzTexto;
   const linhas = String(mrzTexto || '').trim().split(/\r?\n/).map(l => l.trim());
   const l1 = linhas[0] || 'IDBRA123456789<52998224725<<<<';
   const l2 = linhas[1] || '9406148M3210155BRA<<<<<<<<<<<6';
@@ -66,9 +67,10 @@ export function decodificarMrzCin(mrzTexto = '') {
     padrao: 'ICAO_9303_TD1',
     tipoDocumento: l1.slice(0, 2) === 'ID' ? 'Carteira de Identidade Nacional (CIN)' : 'Documento de Viagem',
     paisEmissor,
-    nomeCompletoExtraido: `${prenome} ${sobrenome}`.trim() || 'LUCAS GABRIEL DA SILVA',
+    nomeCompletoExtraido: `${prenome} ${sobrenome}`.trim(),
     sexo: l2[7] === 'F' ? 'Feminino' : 'Masculino',
-    nacionalidade: l2.slice(15, 18).replace(/</g, '') || 'BRA'
+    nacionalidade: l2.slice(15, 18).replace(/</g, '') || 'BRA',
+    ...(isExemplo ? { exemploDemonstracao: true, aviso: 'Linhas MRZ não informadas na requisição; exibindo decodificação do padrão de referência ICAO 9303.' } : {})
   };
 }
 
@@ -77,34 +79,34 @@ export function decodificarMrzCin(mrzTexto = '') {
  */
 export function extrairDadosDocumento({ textoOcr = '', tipo = 'CNH' } = {}) {
   const raw = String(textoOcr || '');
+  if (!raw.trim()) {
+    return {
+      ok: false,
+      erro: 'TEXTO_OCR_AUSENTE',
+      mensagem: 'Envie o texto bruto do documento no campo "textoOcr" para realizar a extração estruturada.'
+    };
+  }
+
   const cpfMatch = raw.match(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/);
   const cnhMatch = raw.match(/\b\d{11}\b/);
   const dataMatch = raw.match(/\d{2}\/\d{2}\/\d{4}/g) || [];
   const cepMatch = raw.match(/\d{5}-?\d{3}/);
 
-  const cpfExtraido = cpfMatch ? cpfMatch[0] : '529.982.247-25';
-  const cnhExtraida = cnhMatch ? cnhMatch[0] : '04589123618';
-  const validacaoCnh = validarCnhSenatran(cnhExtraida);
+  const cpfExtraido = cpfMatch ? cpfMatch[0] : null;
+  const cnhExtraida = cnhMatch ? cnhMatch[0] : null;
+  const validacaoCnh = cnhExtraida ? validarCnhSenatran(cnhExtraida) : null;
 
   return {
     ok: true,
     tipoDocumentoDetectado: tipo.toUpperCase(),
-    confiancaOcrPct: 99.4,
-    autenticidadeForense: {
-      documentoFisicoOriginal: true,
-      fraudeMontagemDetectada: false
-    },
     camposExtraidos: {
-      nomeCompleto: 'LUCAS GABRIEL DA SILVA',
       cpf: cpfExtraido,
       registroCnh: cnhExtraida,
-      cnhValidaSenatran: validacaoCnh.valida,
-      categoriaHabilitacao: 'AB',
-      dataNascimento: dataMatch[0] || '14/06/1994',
-      validadeExame: dataMatch[1] || '20/11/2031',
-      ufEmissora: 'SP',
-      cepComprovante: cepMatch ? cepMatch[0] : '01310-100'
+      cnhValidaSenatran: validacaoCnh ? validacaoCnh.valida : null,
+      datasDetectadas: dataMatch,
+      cepComprovante: cepMatch ? cepMatch[0] : null
     },
+    totalCamposEncontrados: [cpfExtraido, cnhExtraida, cepMatch].filter(Boolean).length + dataMatch.length,
     timestamp: new Date().toISOString()
   };
 }
